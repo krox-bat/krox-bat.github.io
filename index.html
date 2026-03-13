@@ -1,0 +1,849 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Kushal Roy — Flutter Developer</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Roboto:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --md-primary: #0B57D0;
+  --md-on-primary: #FFFFFF;
+  --md-primary-container: #D3E3FD;
+  --md-on-primary-container: #041E49;
+  --md-secondary: #00639B;
+  --md-surface: #F8F9FA;
+  --md-on-surface: #1F1F1F;
+  --md-surface-variant: #E1E3E1;
+  --md-on-surface-variant: #444746;
+  --md-surface-container: #F1F3F4;
+  --md-surface-container-high: #E8EAED;
+  --md-outline: #747775;
+  --md-outline-variant: #C4C7C5;
+  --radius-xl: 28px;
+  --radius-lg: 20px;
+  --radius-md: 16px;
+  --radius-pill: 100px;
+  --elev-1: 0 1px 3px rgba(0,0,0,.12), 0 1px 2px rgba(0,0,0,.08);
+  --elev-2: 0 3px 6px rgba(0,0,0,.12), 0 2px 4px rgba(0,0,0,.08);
+  --elev-3: 0 8px 24px rgba(0,0,0,.12), 0 4px 8px rgba(0,0,0,.08);
+  --nav-bg: rgba(248,249,250,0.92);
+}
+[data-theme="dark"] {
+  --md-primary: #A8C7FA;
+  --md-on-primary: #062E6F;
+  --md-primary-container: #0842A0;
+  --md-on-primary-container: #D3E3FD;
+  --md-secondary: #7FCFFF;
+  --md-surface: #202124;
+  --md-on-surface: #E3E3E3;
+  --md-surface-variant: #444746;
+  --md-on-surface-variant: #C4C7C5;
+  --md-surface-container: #282A2D;
+  --md-surface-container-high: #303134;
+  --md-outline: #8E918F;
+  --md-outline-variant: #444746;
+  --nav-bg: rgba(32,33,36,0.92);
+}
+
+*{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{
+  font-family:'Roboto',sans-serif;
+  background:var(--md-surface);
+  color:var(--md-on-surface);
+  line-height:1.6;
+  overflow-x:hidden;
+  /* NEVER set overflow:hidden on body — kills scroll */
+  transition:background .3s,color .3s;
+}
+h1,h2,h3,h4,.nav-logo{font-family:'Outfit',sans-serif;}
+
+/* ── NAV ── */
+nav{
+  position:sticky;top:0;z-index:200;
+  background:var(--nav-bg);
+  backdrop-filter:blur(16px);
+  border-bottom:1px solid var(--md-outline-variant);
+  padding:0 2.5rem;
+  display:flex;align-items:center;justify-content:space-between;
+  height:68px;
+  transition:background .3s,border-color .3s;
+}
+.nav-logo{
+  font-weight:600;font-size:1.15rem;
+  color:var(--md-on-surface);text-decoration:none;
+  display:flex;align-items:center;gap:10px;
+}
+.nav-right{display:flex;align-items:center;gap:1.5rem;}
+.nav-links{display:flex;gap:.5rem;list-style:none;}
+.nav-links a{
+  text-decoration:none;color:var(--md-on-surface-variant);
+  font-weight:500;font-size:.9rem;
+  padding:8px 16px;border-radius:var(--radius-pill);
+  transition:background .2s,color .2s;
+}
+.nav-links a:hover{background:var(--md-surface-variant);color:var(--md-on-surface);}
+
+/* Material 3 toggle */
+.theme-toggle{
+  display:flex;align-items:center;
+  cursor:pointer;background:transparent;border:none;padding:4px;
+}
+.toggle-track{
+  width:52px;height:32px;
+  background:var(--md-surface-variant);
+  border-radius:var(--radius-pill);
+  position:relative;
+  border:2px solid var(--md-outline);
+  transition:background .3s,border-color .3s;
+}
+.toggle-knob{
+  position:absolute;top:2px;left:2px;
+  width:24px;height:24px;border-radius:50%;
+  background:var(--md-outline);
+  transition:transform .3s,background .3s;
+  display:flex;align-items:center;justify-content:center;
+  font-size:.85rem;line-height:1;
+}
+[data-theme="dark"] .toggle-track{background:var(--md-primary);border-color:var(--md-primary);}
+[data-theme="dark"] .toggle-knob{transform:translateX(20px);background:var(--md-on-primary);}
+
+/* ── HERO ── */
+/* KEY FIX: position:relative + overflow:hidden ONLY on the hero div, never on body */
+.hero-section{
+  position:relative;
+  width:100%;
+  height:88vh;
+  min-height:540px;
+  overflow:hidden; /* clips the canvas, doesn't trap page scroll */
+  background:var(--md-surface);
+  transition:background .3s;
+  /* pointer-events:none would block interaction, so we leave it default */
+}
+
+/* Dot matrix canvas — sits behind everything, no pointer events (mouse tracking via JS) */
+#dotCanvas{
+  position:absolute;
+  inset:0;
+  width:100%;height:100%;
+  pointer-events:none; /* NEVER capture pointer — lets scroll pass through */
+  z-index:0;
+}
+
+/* Hero centered text content */
+.hero-content{
+  position:absolute;
+  inset:0;
+  display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  text-align:center;
+  padding:2rem;
+  z-index:1;
+  pointer-events:none; /* text doesn't need to capture events */
+}
+.hero-badge{
+  display:inline-flex;align-items:center;gap:8px;
+  background:var(--md-primary-container);
+  color:var(--md-on-primary-container);
+  font-size:.78rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;
+  padding:6px 18px;border-radius:var(--radius-pill);
+  margin-bottom:1.5rem;
+  pointer-events:auto;
+}
+.hero-name{
+  font-size:clamp(3rem,8vw,6.5rem);
+  font-weight:700;letter-spacing:-.03em;
+  color:var(--md-on-surface);
+  line-height:1.05;
+  margin-bottom:.75rem;
+}
+.hero-name span{color:var(--md-primary);}
+.hero-name .cursor {
+  color: var(--md-on-surface);
+  font-weight: 300;
+  animation: blink 1s step-start infinite;
+}
+@keyframes blink { 50% { opacity: 0; } }
+.hero-role{
+  font-size:clamp(1rem,2.5vw,1.4rem);
+  font-weight:400;
+  color:var(--md-on-surface-variant);
+  margin-bottom:2rem;
+  max-width:520px;
+}
+.hero-chips{
+  display:flex;flex-wrap:wrap;gap:8px;justify-content:center;
+  margin-bottom:2.5rem;pointer-events:auto;
+}
+.chip{
+  display:inline-flex;align-items:center;gap:6px;
+  background:var(--md-surface-container);
+  border:1px solid var(--md-outline-variant);
+  border-radius:var(--radius-pill);
+  padding:7px 16px;
+  font-size:.82rem;font-weight:500;
+  color:var(--md-on-surface-variant);
+  font-family:'JetBrains Mono',monospace;
+}
+.chip-dot{width:7px;height:7px;border-radius:50%;}
+.hero-ctas{display:flex;gap:12px;justify-content:center;pointer-events:auto;}
+.btn-filled{
+  display:inline-flex;align-items:center;gap:8px;
+  background:var(--md-primary);color:var(--md-on-primary);
+  padding:12px 28px;border-radius:var(--radius-pill);
+  font-weight:600;font-size:.95rem;
+  text-decoration:none;
+  box-shadow:var(--elev-1);
+  transition:box-shadow .2s,filter .2s;
+}
+.btn-filled:hover{box-shadow:var(--elev-2);filter:brightness(1.06);}
+.btn-tonal{
+  display:inline-flex;align-items:center;gap:8px;
+  background:var(--md-primary-container);color:var(--md-on-primary-container);
+  padding:12px 28px;border-radius:var(--radius-pill);
+  font-weight:600;font-size:.95rem;text-decoration:none;
+  transition:box-shadow .2s,filter .2s;
+}
+.btn-tonal:hover{box-shadow:var(--elev-1);filter:brightness(.96);}
+
+/* Scroll hint */
+.scroll-hint{
+  position:absolute;bottom:2rem;left:50%;transform:translateX(-50%);
+  display:flex;flex-direction:column;align-items:center;gap:6px;
+  color:var(--md-on-surface-variant);font-size:.78rem;font-weight:500;
+  letter-spacing:.06em;text-transform:uppercase;
+  opacity:.6;z-index:1;pointer-events:none;
+  animation:bounce 2s infinite;
+}
+@keyframes bounce{0%,100%{transform:translateX(-50%) translateY(0);}50%{transform:translateX(-50%) translateY(6px);}}
+
+/* ── SECTIONS ── */
+section{padding:6rem 2.5rem;}
+.container{max-width:1160px;margin:0 auto;}
+.section-eyebrow{
+  font-family:'JetBrains Mono',monospace;
+  font-size:.75rem;font-weight:500;
+  color:var(--md-primary);text-transform:uppercase;letter-spacing:.12em;
+  margin-bottom:.6rem;display:flex;align-items:center;gap:8px;
+}
+.section-eyebrow::before{content:'';display:block;width:24px;height:2px;background:var(--md-primary);border-radius:2px;}
+.section-title{
+  font-size:clamp(1.9rem,4vw,2.8rem);font-weight:400;
+  color:var(--md-on-surface);margin-bottom:1rem;letter-spacing:-.02em;
+}
+.section-desc{font-size:1.05rem;color:var(--md-on-surface-variant);max-width:580px;margin-bottom:3.5rem;}
+
+/* ── PROJECTS ── */
+#projects{background:var(--md-surface-container);transition:background .3s;}
+.projects-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:1.5rem;}
+
+.project-card{
+  background:var(--md-surface);
+  border-radius:var(--radius-xl);
+  overflow:hidden;
+  box-shadow:var(--elev-1);
+  transition:box-shadow .25s,transform .25s,background .3s;
+  display:flex;flex-direction:column;
+}
+.project-card:hover{box-shadow:var(--elev-3);transform:translateY(-4px);}
+
+.project-banner{
+  height:200px;display:flex;align-items:center;justify-content:center;
+  position:relative;overflow:hidden;
+}
+.banner-ibs{background:linear-gradient(135deg,#1565C0,#1976D2,#42A5F5);}
+.banner-campus{background:linear-gradient(135deg,#00695C,#00897B,#4DB6AC);}
+.banner-portal{background:linear-gradient(135deg,#4527A0,#5E35B1,#9575CD);}
+
+.banner-icon{font-size:4rem;filter:drop-shadow(0 4px 16px rgba(0,0,0,.25));}
+.banner-grid{
+  position:absolute;inset:0;opacity:.08;
+  background-image:radial-gradient(white 1px,transparent 1px);
+  background-size:24px 24px;
+}
+.banner-chip{
+  position:absolute;top:14px;right:14px;
+  background:rgba(255,255,255,.2);backdrop-filter:blur(10px);
+  border:1px solid rgba(255,255,255,.35);
+  color:#fff;font-size:.7rem;font-weight:600;
+  padding:4px 12px;border-radius:var(--radius-pill);
+  letter-spacing:.05em;text-transform:uppercase;
+}
+
+.project-body{padding:1.6rem;flex:1;display:flex;flex-direction:column;}
+.project-name{font-size:1.25rem;font-weight:600;color:var(--md-on-surface);margin-bottom:.3rem;}
+.project-sub{font-size:.8rem;font-weight:500;color:var(--md-primary);text-transform:uppercase;letter-spacing:.07em;margin-bottom:.9rem;}
+.project-desc{font-size:.93rem;color:var(--md-on-surface-variant);line-height:1.65;flex:1;margin-bottom:1.2rem;}
+
+.project-tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:1.4rem;}
+.tag{
+  background:var(--md-primary-container);color:var(--md-on-primary-container);
+  font-size:.72rem;font-weight:600;padding:4px 12px;border-radius:var(--radius-pill);
+  font-family:'JetBrains Mono',monospace;
+}
+
+.project-feats{list-style:none;margin-bottom:1.4rem;}
+.project-feats li{
+  font-size:.88rem;color:var(--md-on-surface-variant);
+  padding:3px 0;display:flex;align-items:flex-start;gap:8px;
+}
+.project-feats li::before{content:'→';color:var(--md-primary);font-weight:700;flex-shrink:0;}
+
+.project-actions{display:flex;gap:10px;padding-top:1rem;border-top:1px solid var(--md-outline-variant);}
+.proj-btn{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:9px 18px;border-radius:var(--radius-pill);
+  font-size:.83rem;font-weight:600;text-decoration:none;transition:all .2s;
+}
+.proj-btn.filled{background:var(--md-primary);color:#fff;flex:1;justify-content:center;}
+.proj-btn.filled:hover{filter:brightness(1.1);}
+.proj-btn.tonal{background:var(--md-primary-container);color:var(--md-on-primary-container);}
+.proj-btn.tonal:hover{filter:brightness(.96);}
+
+/* ── ABOUT ── */
+#about{background:var(--md-surface);transition:background .3s;}
+.about-grid{display:grid;grid-template-columns:240px 1fr;gap:5rem;align-items:start;}
+.about-avatar{
+  width:240px;height:240px;border-radius:var(--radius-xl);
+  background:var(--md-primary-container);
+  display:flex;align-items:center;justify-content:center;
+  font-size:5.5rem;font-weight:300;color:var(--md-on-primary-container);
+  box-shadow:var(--elev-2);
+}
+.about-text p{font-size:1.05rem;color:var(--md-on-surface-variant);margin-bottom:1.2rem;line-height:1.75;}
+
+.skills-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin-top:2.5rem;}
+.skill-card{
+  background:var(--md-surface-container);
+  border-radius:var(--radius-lg);padding:1.4rem;
+  transition:background .3s;
+}
+.skill-card h4{
+  font-size:.85rem;font-weight:600;color:var(--md-primary);
+  margin-bottom:.9rem;text-transform:uppercase;letter-spacing:.07em;
+}
+.skill-card ul{list-style:none;display:flex;flex-direction:column;gap:6px;}
+.skill-card ul li{font-size:.9rem;color:var(--md-on-surface);}
+
+/* ── CONTACT ── */
+#contact{
+  background:var(--md-primary-container);
+  border-radius:40px 40px 0 0;
+  margin-top:0;
+  transition:background .3s;
+}
+.contact-inner{max-width:680px;margin:0 auto;text-align:center;}
+.contact-inner .section-title{color:var(--md-on-primary-container);}
+.contact-inner .section-desc{color:var(--md-on-primary-container);opacity:.8;margin:0 auto 3rem;}
+
+.contact-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.contact-card{
+  display:flex;align-items:center;gap:14px;
+  background:var(--md-surface);
+  border-radius:var(--radius-lg);padding:18px 20px;
+  text-decoration:none;color:var(--md-on-surface);
+  box-shadow:var(--elev-1);
+  transition:box-shadow .2s,transform .2s;
+}
+.contact-card:hover{box-shadow:var(--elev-3);transform:translateY(-3px);}
+.contact-card.full{grid-column:1/-1;}
+.cc-icon{
+  width:48px;height:48px;border-radius:var(--radius-md);
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;
+}
+.cc-email{background:#E3F2FD;}
+.cc-github{background:#EDE7F6;}
+.cc-linkedin{background:#E1F0FA;}
+.cc-instagram{background:#FCE4EC;}
+.cc-title{font-weight:600;font-size:.95rem;color:var(--md-on-surface);}
+.cc-sub{font-size:.8rem;color:var(--md-on-surface-variant);margin-top:2px;}
+.cc-arr{margin-left:auto;opacity:.3;flex-shrink:0;transition:opacity .2s,transform .2s;}
+.contact-card:hover .cc-arr{opacity:.7;transform:translateX(3px);}
+
+/* ── FOOTER ── */
+footer{
+  background:var(--md-surface-container-high);
+  color:var(--md-on-surface-variant);
+  text-align:center;padding:2rem;font-size:.9rem;
+  border-top:1px solid var(--md-outline-variant);
+  transition:background .3s;
+}
+footer a{color:var(--md-primary);text-decoration:none;font-weight:500;}
+.footer-socials{display:flex;justify-content:center;gap:1.5rem;margin-top:.75rem;}
+.footer-socials a{color:var(--md-on-surface-variant);font-size:.85rem;transition:color .2s;}
+.footer-socials a:hover{color:var(--md-primary);}
+
+/* ── RESPONSIVE ── */
+@media(max-width:900px){
+  .about-grid{grid-template-columns:1fr;gap:2.5rem;}
+  .about-avatar{width:160px;height:160px;font-size:3.5rem;}
+  .skills-grid{grid-template-columns:1fr 1fr;}
+  .contact-grid{grid-template-columns:1fr;}
+  .contact-card.full{grid-column:auto;}
+}
+@media(max-width:640px){
+  nav{padding:0 1.2rem;}
+  .nav-links{display:none;}
+  section{padding:4rem 1.5rem;}
+  .hero-ctas{flex-direction:column;align-items:center;}
+  .skills-grid{grid-template-columns:1fr;}
+  #contact{border-radius:28px 28px 0 0;}
+  .projects-grid{grid-template-columns:1fr;}
+}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <a href="#" class="nav-logo">
+    <svg width="26" height="26" viewBox="0 0 28 28" fill="none">
+      <path d="M6 16L16 6H28L12 22L6 16Z" fill="currentColor"/>
+      <path d="M6 16L12 22L6 28H18L24 22L18 16H6Z" fill="var(--md-primary)"/>
+      <path d="M12 22L18 16H6L12 22Z" fill="var(--md-outline)"/>
+    </svg>
+    Kushal Roy
+  </a>
+  <div class="nav-right">
+    <ul class="nav-links">
+      <li><a href="#projects">Projects</a></li>
+      <li><a href="#about">About</a></li>
+      <li><a href="#contact">Contact</a></li>
+    </ul>
+    <button class="theme-toggle" onclick="toggleTheme()" aria-label="Toggle dark mode">
+      <div class="toggle-track">
+        <div class="toggle-knob" id="tgl-icon">☀️</div>
+      </div>
+    </button>
+  </div>
+</nav>
+
+<!-- HERO — dot matrix with ripple only, no physics blocking scroll -->
+<div class="hero-section">
+  <canvas id="dotCanvas"></canvas>
+
+  <div class="hero-content">
+    <div class="hero-badge">
+      Flutter Android App Developer
+    </div>
+    <h1 class="hero-name">Hi, I'm <span id="typewriter-text"></span><span class="cursor">|</span></h1>
+    <p class="hero-role">I build polished Android apps with Flutter — from multi-tenant business suites to AI-powered secure campus platforms.</p>
+    <div class="hero-chips">
+      <span class="chip"><span class="chip-dot" style="background:#54C5F8"></span>Flutter</span>
+      <span class="chip"><span class="chip-dot" style="background:#FF6D00"></span>Dart</span>
+      <span class="chip"><span class="chip-dot" style="background:#F5820D"></span>Firebase</span>
+      <span class="chip"><span class="chip-dot" style="background:#4CAF50"></span>Android</span>
+      <span class="chip"><span class="chip-dot" style="background:#9C27B0"></span>ML Kit</span>
+    </div>
+    <div class="hero-ctas">
+      <a href="#projects" class="btn-filled">
+        View Projects
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 8H13M8 3l5 5-5 5" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </a>
+      <a href="#contact" class="btn-tonal">Get in Touch</a>
+    </div>
+  </div>
+
+  <div class="scroll-hint">
+    <span>Scroll</span>
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 3v10M3 9l5 5 5-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </div>
+</div>
+
+<!-- PROJECTS -->
+<section id="projects">
+  <div class="container">
+    <div class="section-eyebrow">Portfolio</div>
+    <h2 class="section-title">Featured Projects</h2>
+    <p class="section-desc">Android applications built with Flutter, solving real-world problems across retail, campus life, and institutional security.</p>
+
+    <div class="projects-grid">
+
+      <!-- IBS -->
+      <div class="project-card">
+        <div class="project-banner banner-ibs">
+          <div class="banner-grid"></div>
+          <div class="banner-icon">🏪</div>
+          <span class="banner-chip">Multi-Tenant SaaS</span>
+        </div>
+        <div class="project-body">
+          <div class="project-name">IBS — Intelligent Business Suite</div>
+          <div class="project-sub">POS · Billing · Inventory · Accounting</div>
+          <p class="project-desc">A multi-tenant Flutter Android platform for small-to-medium retail businesses, with dynamic formula-based billing, offline-first storage, and complete double-entry bookkeeping.</p>
+          <div class="project-tags">
+            <span class="tag">Flutter</span><span class="tag">Firebase</span><span class="tag">Hive</span><span class="tag">math_expressions</span><span class="tag">go_router</span>
+          </div>
+          <ul class="project-feats">
+            <li>Per-shop Firestore multi-tenancy via WriteBatch</li>
+            <li>Dynamic formula engine for weight-based pricing</li>
+            <li>Offline-first with Hive local caching</li>
+            <li>Firestore-rules-enforced RBAC (not just UI)</li>
+            <li>Double-entry bookkeeping + Cloud Function rollups</li>
+          </ul>
+          <div class="project-actions">
+            <a href="https://github.com/krox-bat" target="_blank" class="proj-btn filled">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 00-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0020 4.77 5.07 5.07 0 0019.91 1S18.73.65 16 2.48a13.38 13.38 0 00-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 005 4.77a5.44 5.44 0 00-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 009 18.13V22" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              GitHub
+            </a>
+            <a href="mailto:kusholroy24@gmail.com" class="proj-btn tonal">Contact</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Campus Marketplace -->
+      <div class="project-card">
+        <div class="project-banner banner-campus">
+          <div class="banner-grid"></div>
+          <div class="banner-icon">🛍️</div>
+          <span class="banner-chip">Community App</span>
+        </div>
+        <div class="project-body">
+          <div class="project-name">Campus Marketplace</div>
+          <div class="project-sub">Buy · Sell · Trade · Campus Only</div>
+          <p class="project-desc">A peer-to-peer marketplace exclusively for university students — safe buying, selling, and trading of books, gadgets, and goods within a verified campus community.</p>
+          <div class="project-tags">
+            <span class="tag">Flutter</span><span class="tag">Firebase Auth</span><span class="tag">Firestore</span><span class="tag">Cloud Storage</span>
+          </div>
+          <ul class="project-feats">
+            <li>University email verification for gated access</li>
+            <li>Real-time listings with image upload</li>
+            <li>In-app chat between buyers and sellers</li>
+            <li>Category browsing — books, electronics, stationery</li>
+            <li>Wishlist and saved listings</li>
+          </ul>
+          <div class="project-actions">
+            <a href="https://github.com/krox-bat" target="_blank" class="proj-btn filled">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 00-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0020 4.77 5.07 5.07 0 0019.91 1S18.73.65 16 2.48a13.38 13.38 0 00-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 005 4.77a5.44 5.44 0 00-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 009 18.13V22" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              GitHub
+            </a>
+            <a href="mailto:kusholroy24@gmail.com" class="proj-btn tonal">Contact</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Secure Portal -->
+      <div class="project-card">
+        <div class="project-banner banner-portal">
+          <div class="banner-grid"></div>
+          <div class="banner-icon">🔐</div>
+          <span class="banner-chip">AI · Security</span>
+        </div>
+        <div class="project-body">
+          <div class="project-name">Secure University Portal</div>
+          <div class="project-sub">Facial Recognition · AI Auth · Student Hub</div>
+          <p class="project-desc">A secure portal with AI-powered facial recognition — giving students and faculty a seamless gateway to academic records, attendance, and campus services. No passwords needed.</p>
+          <div class="project-tags">
+            <span class="tag">Flutter</span><span class="tag">ML Kit</span><span class="tag">Firebase</span><span class="tag">Face Detection</span>
+          </div>
+          <ul class="project-feats">
+            <li>On-device facial recognition via Google ML Kit</li>
+            <li>Liveness detection to prevent spoofing</li>
+            <li>Encrypted secure student profile storage</li>
+            <li>Attendance marking via face scan</li>
+            <li>Academic records and notice board</li>
+          </ul>
+          <div class="project-actions">
+            <a href="https://github.com/krox-bat" target="_blank" class="proj-btn filled">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 00-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0020 4.77 5.07 5.07 0 0019.91 1S18.73.65 16 2.48a13.38 13.38 0 00-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 005 4.77a5.44 5.44 0 00-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 009 18.13V22" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              GitHub
+            </a>
+            <a href="mailto:kusholroy24@gmail.com" class="proj-btn tonal">Contact</a>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ABOUT -->
+<section id="about">
+  <div class="container">
+    <div class="about-grid">
+      <div><div class="about-avatar">KR</div></div>
+      <div class="about-text">
+        <div class="section-eyebrow">About Me</div>
+        <h2 class="section-title">Building for Android,<br>thinking in systems</h2>
+        <p>I'm Kushal Roy, an MCA student with a passion for building polished, production-ready Android applications using Flutter. I enjoy tackling complex problems — from multi-tenant SaaS architecture to AI-powered authentication.</p>
+        <p>My projects span real-world domains: retail business automation, campus communities, and secure institutional platforms. I care about architecture, offline resilience, and security enforced at every layer — not just the UI.</p>
+        <div class="skills-grid">
+          <div class="skill-card">
+            <h4>Mobile</h4>
+            <ul><li>Flutter · Dart</li><li>Android SDK</li><li>go_router</li><li>Hive (offline-first)</li></ul>
+          </div>
+          <div class="skill-card">
+            <h4>Backend & Cloud</h4>
+            <ul><li>Firebase Firestore</li><li>Cloud Functions</li><li>Firebase Auth</li><li>Cloud Storage</li></ul>
+          </div>
+          <div class="skill-card">
+            <h4>AI & Tooling</h4>
+            <ul><li>Google ML Kit</li><li>Face Detection API</li><li>math_expressions</li><li>Git · GitHub</li></ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CONTACT -->
+<section id="contact">
+  <div class="container contact-inner">
+    <div class="section-eyebrow" style="justify-content:center;color:var(--md-on-primary-container);">Contact</div>
+    <h2 class="section-title">Let's connect</h2>
+    <p class="section-desc">Open to internships, collaborations, and interesting Flutter projects. Reach out on any platform!</p>
+
+    <div class="contact-grid">
+
+      <a href="mailto:kusholroy24@gmail.com" class="contact-card full">
+        <div class="cc-icon cc-email">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" stroke="#1976D2" stroke-width="2"/><polyline points="22,6 12,13 2,6" stroke="#1976D2" stroke-width="2" stroke-linecap="round"/></svg>
+        </div>
+        <div>
+          <div class="cc-title">Email</div>
+          <div class="cc-sub">kusholroy24@gmail.com</div>
+        </div>
+        <svg class="cc-arr" width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M4 9h10M9 4l5 5-5 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </a>
+
+      <a href="https://github.com/krox-bat" target="_blank" class="contact-card">
+        <div class="cc-icon cc-github">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 00-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0020 4.77 5.07 5.07 0 0019.91 1S18.73.65 16 2.48a13.38 13.38 0 00-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 005 4.77a5.44 5.44 0 00-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 009 18.13V22" stroke="#5E35B1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <div>
+          <div class="cc-title">GitHub</div>
+          <div class="cc-sub">krox-bat</div>
+        </div>
+        <svg class="cc-arr" width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M4 9h10M9 4l5 5-5 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </a>
+
+      <a href="https://www.linkedin.com/in/kusholroy/" target="_blank" class="contact-card">
+        <div class="cc-icon cc-linkedin">
+          <svg width="22" height="22" viewBox="0 0 24 24"><path d="M16 8a6 6 0 016 6v7h-4v-7a2 2 0 00-2-2 2 2 0 00-2 2v7h-4v-7a6 6 0 016-6zM2 9h4v12H2z" fill="#0A66C2"/><circle cx="4" cy="4" r="2" fill="#0A66C2"/></svg>
+        </div>
+        <div>
+          <div class="cc-title">LinkedIn</div>
+          <div class="cc-sub">kusholroy</div>
+        </div>
+        <svg class="cc-arr" width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M4 9h10M9 4l5 5-5 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </a>
+
+      <a href="https://www.instagram.com/krox.bat/?hl=en" target="_blank" class="contact-card">
+        <div class="cc-icon cc-instagram">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+            <defs><linearGradient id="ig2" x1="2" y1="22" x2="22" y2="2" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#F58529"/><stop offset="50%" stop-color="#DD2A7B"/><stop offset="100%" stop-color="#8134AF"/></linearGradient></defs>
+            <rect x="2" y="2" width="20" height="20" rx="5" stroke="url(#ig2)" stroke-width="2"/>
+            <circle cx="12" cy="12" r="4" stroke="url(#ig2)" stroke-width="2"/>
+            <circle cx="17.5" cy="6.5" r="1" fill="#DD2A7B"/>
+          </svg>
+        </div>
+        <div>
+          <div class="cc-title">Instagram</div>
+          <div class="cc-sub">krox.bat</div>
+        </div>
+        <svg class="cc-arr" width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M4 9h10M9 4l5 5-5 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </a>
+
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <p>Designed & built by <a href="https://github.com/krox-bat" target="_blank">Kushal Roy</a> · Hosted on GitHub Pages</p>
+  <div class="footer-socials">
+    <a href="https://github.com/krox-bat" target="_blank">GitHub</a>
+    <a href="https://www.linkedin.com/in/kusholroy/" target="_blank">LinkedIn</a>
+    <a href="https://www.instagram.com/krox.bat/?hl=en" target="_blank">Instagram</a>
+    <a href="https://www.youtube.com/@kroxtrox1687" target="_blank">YouTube</a>
+    <a href="mailto:kusholroy24@gmail.com">Email</a>
+  </div>
+</footer>
+
+<script>
+/* ── THEME TOGGLE ── */
+const tglIcon = document.getElementById('tgl-icon');
+function toggleTheme() {
+  const html = document.documentElement;
+  const isDark = html.getAttribute('data-theme') === 'dark';
+  html.setAttribute('data-theme', isDark ? 'light' : 'dark');
+  tglIcon.textContent = isDark ? '🌙' : '☀️';
+  try { localStorage.setItem('kr-theme', isDark ? 'light' : 'dark'); } catch(e){}
+}
+(function(){
+  let saved = 'light';
+  try { saved = localStorage.getItem('kr-theme') || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); } catch(e){}
+  document.documentElement.setAttribute('data-theme', saved);
+  if(tglIcon) tglIcon.textContent = saved === 'dark' ? '🌙' : '☀️';
+})();
+
+/* ── DOT MATRIX WITH RIPPLE ONLY ──
+   KEY DECISIONS:
+   - canvas has pointer-events:none in CSS — never captures scroll or click
+   - We track mouse via mousemove on the WINDOW (not canvas), so scroll still works
+   - Touch: same — track touchmove on window passively
+   - No Matter.js, no physics engine — just canvas 2D with spring physics per particle
+*/
+(function initDotMatrix() {
+  const canvas = document.getElementById('dotCanvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+
+  const SPACING = 30;
+  const DOT_R  = 1.8;
+  const RIPPLE_RADIUS = 180;
+  const REPEL_STRENGTH = 3.5;
+  const SPRING = 0.045;
+  const FRICTION = 0.86;
+
+  let W, H, particles = [];
+  // Mouse position relative to hero section, default far away
+  let mx = -9999, my = -9999;
+
+  const hero = document.querySelector('.hero-section');
+
+  function resize() {
+    W = hero.offsetWidth;
+    H = hero.offsetHeight;
+    canvas.width  = W;
+    canvas.height = H;
+    build();
+  }
+
+  function build() {
+    particles = [];
+    const cols = Math.ceil(W / SPACING) + 2;
+    const rows = Math.ceil(H / SPACING) + 2;
+    for (let c = 0; c <= cols; c++) {
+      for (let r = 0; r <= rows; r++) {
+        particles.push({
+          bx: c * SPACING, by: r * SPACING,
+          x:  c * SPACING, y:  r * SPACING,
+          vx: 0, vy: 0
+        });
+      }
+    }
+  }
+
+  /* Track mouse on window — does NOT interfere with scroll */
+  window.addEventListener('mousemove', function(e) {
+    const rect = hero.getBoundingClientRect();
+    // Only activate ripple when hovering over the hero
+    if (e.clientY >= rect.top && e.clientY <= rect.bottom) {
+      mx = e.clientX - rect.left;
+      my = e.clientY - rect.top;
+    } else {
+      mx = -9999; my = -9999;
+    }
+  });
+
+  /* Touch — passive:true means scroll is never blocked */
+  window.addEventListener('touchmove', function(e) {
+    if (!e.touches.length) return;
+    const rect = hero.getBoundingClientRect();
+    const t = e.touches[0];
+    if (t.clientY >= rect.top && t.clientY <= rect.bottom) {
+      mx = t.clientX - rect.left;
+      my = t.clientY - rect.top;
+    }
+  }, { passive: true });
+
+  window.addEventListener('touchend', function() {
+    mx = -9999; my = -9999;
+  }, { passive: true });
+
+  window.addEventListener('resize', resize);
+
+  function getColor() {
+    return getComputedStyle(document.documentElement)
+      .getPropertyValue('--md-primary').trim() || '#0B57D0';
+  }
+  let dotColor = getColor();
+  new MutationObserver(() => { dotColor = getColor(); })
+    .observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
+  function animate() {
+    requestAnimationFrame(animate);
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = dotColor;
+    ctx.globalAlpha = 0.28;
+    ctx.beginPath();
+
+    const t = Date.now() * 0.001;
+
+    for (let i = 0; i < particles.length; i++) {
+      const p = particles[i];
+
+      /* Gentle ambient wave */
+      const waveX = Math.sin(t * 0.8 + p.by * 0.025) * 3;
+      const waveY = Math.cos(t * 0.8 + p.bx * 0.025) * 3;
+      const tx = p.bx + waveX;
+      const ty = p.by + waveY;
+
+      /* Ripple repulsion from mouse */
+      const dx = p.x - mx;
+      const dy = p.y - my;
+      const dist = Math.sqrt(dx * dx + dy * dy) || 1;
+      if (dist < RIPPLE_RADIUS) {
+        const force = (1 - dist / RIPPLE_RADIUS) * REPEL_STRENGTH;
+        p.vx += (dx / dist) * force;
+        p.vy += (dy / dist) * force;
+      }
+
+      /* Spring back to wave target */
+      p.vx += (tx - p.x) * SPRING;
+      p.vy += (ty - p.y) * SPRING;
+      p.vx *= FRICTION;
+      p.vy *= FRICTION;
+      p.x  += p.vx;
+      p.y  += p.vy;
+
+      ctx.moveTo(p.x + DOT_R, p.y);
+      ctx.arc(p.x, p.y, DOT_R, 0, Math.PI * 2);
+    }
+    ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+
+  resize();
+  animate();
+})();
+
+/* ── TYPEWRITER EFFECT ── */
+(function initTypewriter() {
+  const words = ["Krox", "Kushal Roy", "an indie android app developer"];
+  let wordIndex = 0;
+  let charIndex = 0;
+  let isDeleting = false;
+  const element = document.getElementById("typewriter-text");
+  if (!element) return;
+  
+  function type() {
+    const currentWord = words[wordIndex];
+    if (isDeleting) {
+      charIndex--;
+    } else {
+      charIndex++;
+    }
+    
+    element.textContent = currentWord.substring(0, charIndex);
+    
+    let typeSpeed = isDeleting ? 40 : 100;
+    
+    if (!isDeleting && charIndex === currentWord.length) {
+      typeSpeed = 2000;
+      isDeleting = true;
+    } else if (isDeleting && charIndex === 0) {
+      isDeleting = false;
+      wordIndex = (wordIndex + 1) % words.length;
+      typeSpeed = 500;
+    }
+    
+    setTimeout(type, typeSpeed);
+  }
+  
+  setTimeout(type, 500);
+})();
+</script>
+</body>
+</html>
